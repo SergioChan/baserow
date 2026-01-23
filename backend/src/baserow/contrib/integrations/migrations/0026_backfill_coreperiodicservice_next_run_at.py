@@ -96,18 +96,20 @@ def forward(apps, schema_editor):
             from_time=from_time,
         )
 
-        # If the calculated next_run is in the past, keep advancing until we get
-        # a future time. This handles services that ran very late or haven't run
-        # in a while.
-        while next_run <= now:
-            next_run = _calculate_next_run(
-                interval=service.interval,
-                minute=service.minute,
-                hour=service.hour,
-                day_of_week=service.day_of_week,
-                day_of_month=service.day_of_month,
-                from_time=next_run,
-            )
+        # If the service has never run (no last_periodic_run), and the calculated
+        # next_run is in the past, keep advancing until we get a future time.
+        # For services that have run before, keep the calculated next_run even if
+        # it's in the past, as they may be overdue and should run ASAP.
+        if not service.last_periodic_run:
+            while next_run < now:
+                next_run = _calculate_next_run(
+                    interval=service.interval,
+                    minute=service.minute,
+                    hour=service.hour,
+                    day_of_week=service.day_of_week,
+                    day_of_month=service.day_of_month,
+                    from_time=next_run,
+                )
 
         service.next_run_at = next_run
         services_to_update.append(service)
