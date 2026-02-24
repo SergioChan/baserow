@@ -633,6 +633,8 @@ class GridViewFieldOptions(HierarchicalModelMixin, models.Model):
         "lowest id must be shown first.",
     )
 
+    default_value = models.JSONField(null=True)
+
     aggregation_type = models.CharField(
         default="",
         blank=True,

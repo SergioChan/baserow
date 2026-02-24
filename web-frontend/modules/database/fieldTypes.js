@@ -472,6 +472,10 @@ export class FieldType extends Registerable {
     return false
   }
 
+  canSetDefaultViewRowValue() {
+    return false
+  }
+
   constructor(...args) {
     super(...args)
     this.type = this.getType()
@@ -1057,6 +1061,10 @@ class SelectOptionBaseFieldType extends FieldType {
       .filter((id) => validOptionIds.includes(String(id)))
       .join(',')
   }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
 }
 
 export class TextFieldType extends FieldType {
@@ -1163,6 +1171,10 @@ export class TextFieldType extends FieldType {
   }
 
   canHaveDbIndex(fieldValues) {
+    return true
+  }
+
+  canSetDefaultViewRowValue() {
     return true
   }
 }
@@ -1283,6 +1295,10 @@ export class LongTextFieldType extends FieldType {
   }
 
   canHaveDbIndex(fieldValues) {
+    return true
+  }
+
+  canSetDefaultViewRowValue() {
     return true
   }
 }
@@ -1678,6 +1694,10 @@ export class LinkRowFieldType extends FieldType {
       )
     })
   }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
 }
 
 export class NumberFieldType extends FieldType {
@@ -1912,6 +1932,10 @@ export class NumberFieldType extends FieldType {
   canHaveDbIndex(fieldValues) {
     return true
   }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
 }
 
 BigNumber.config({ EXPONENTIAL_AT: NumberFieldType.getMaxNumberLength() })
@@ -2066,6 +2090,10 @@ export class RatingFieldType extends FieldType {
   }
 
   canHaveDbIndex(fieldValues) {
+    return true
+  }
+
+  canSetDefaultViewRowValue() {
     return true
   }
 }
@@ -2230,6 +2258,10 @@ export class BooleanFieldType extends FieldType {
   }
 
   canHaveDbIndex(fieldValues) {
+    return true
+  }
+
+  canSetDefaultViewRowValue() {
     return true
   }
 }
@@ -3074,6 +3106,10 @@ export class DurationFieldType extends FieldType {
   getCanGroupByInView(field) {
     return true
   }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
 }
 
 export class URLFieldType extends FieldType {
@@ -3175,6 +3211,10 @@ export class URLFieldType extends FieldType {
   }
 
   getCanImport() {
+    return true
+  }
+
+  canSetDefaultViewRowValue() {
     return true
   }
 }
@@ -3281,6 +3321,10 @@ export class EmailFieldType extends FieldType {
   }
 
   getCanGroupByInView(field) {
+    return true
+  }
+
+  canSetDefaultViewRowValue() {
     return true
   }
 }
@@ -4174,6 +4218,10 @@ export class PhoneNumberFieldType extends FieldType {
   getCanGroupByInView(field) {
     return true
   }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
 }
 
 export class FormulaFieldType extends mix(
@@ -4547,6 +4595,10 @@ export class MultipleCollaboratorsFieldType extends FieldType {
     return components
   }
 
+  getEmptyValue(field) {
+    return []
+  }
+
   getDefaultValue(field, flat) {
     return []
   }
@@ -4726,6 +4778,10 @@ export class MultipleCollaboratorsFieldType extends FieldType {
     const value2Ids = value2.map((v) => v.id)
 
     return _.isEqual(value1Ids, value2Ids)
+  }
+
+  canSetDefaultViewRowValue() {
+    return true
   }
 }
 

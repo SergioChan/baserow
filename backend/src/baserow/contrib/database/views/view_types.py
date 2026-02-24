@@ -92,6 +92,7 @@ class GridViewType(ViewType):
         "order",
         "aggregation_type",
         "aggregation_raw_type",
+        "default_value",
     ]
     serializer_field_names = ["row_identifier_type", "row_height_size"]
 

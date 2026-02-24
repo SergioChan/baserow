@@ -90,7 +90,8 @@ class FieldOptionsField(serializers.Field):
         for key, value in data.items():
             if not (isinstance(key, int) or (isinstance(key, str) and key.isnumeric())):
                 self.fail("invalid_key")
-            serializer = self.serializer_class(data=value)
+            context = self.context | {"field_id": str(key)}
+            serializer = self.serializer_class(data=value, context=context)
             if not serializer.is_valid():
                 self.fail("invalid_value")
             internal[int(key)] = serializer.data
@@ -122,7 +123,10 @@ class FieldOptionsField(serializers.Field):
                     self.create_if_missing, self.context.get("fields")
                 )
             return {
-                field_options.field_id: self.serializer_class(field_options).data
+                field_options.field_id: self.serializer_class(
+                    field_options,
+                    context=self.context | {"field_id": field_options.field_id},
+                ).data
                 for field_options in field_options
             }
         else:

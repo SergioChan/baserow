@@ -252,6 +252,7 @@ def serialize_view_field_options(
 
     if context is None:
         context = {"fields": [o["field"] for o in model._field_objects.values()]}
+        context = context | {"view": view}
 
     view_type = view_type_registry.get_by_model(view)
     serializer_class = view_type.get_field_options_serializer_class(

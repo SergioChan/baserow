@@ -1810,14 +1810,20 @@ class ViewFieldOptionsView(APIView):
         view = handler.get_view(view_id).specific
         view_type = view_type_registry.get_by_model(view)
         serializer_class = view_type.get_field_options_serializer_class()
-        data = validate_data(serializer_class, request.data, return_validated=True)
+        data = validate_data(
+            serializer_class,
+            request.data,
+            return_validated=True,
+            partial=True,
+            context={"view": view},
+        )
 
         with view_type.map_api_exceptions():
             action_type_registry.get_by_type(UpdateViewFieldOptionsActionType).do(
                 request.user, view, field_options=data
             )
 
-        serializer = serializer_class(view)
+        serializer = serializer_class(view, context={"view": view})
         return Response(serializer.data)
 
 

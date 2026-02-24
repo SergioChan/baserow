@@ -976,6 +976,17 @@ class FieldType(
 
         return self.serialize_to_input_value(field, value)
 
+    def prepare_default_value(self, field, value) -> any:
+        """
+        Prepares stored default value to be used for creating new rows.
+
+        :param field: The field instance for which the provided value is
+            intended.
+        :param value: The stored default value.
+        """
+
+        return value
+
     def serialize_allowed_fields(self, field: Field) -> Dict[str, Any]:
         """
         Serializes the allowed fields of the field to a serialized dict.

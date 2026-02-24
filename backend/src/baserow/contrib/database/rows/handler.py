@@ -1548,6 +1548,35 @@ class RowHandler(metaclass=baserow_trace_methods(tracer)):
 
         self._check_write_fields_values_permissions(user, model, rows_values)
 
+        if view:
+            field_options = view.get_field_options(create_if_missing=True)
+
+            def set_default_view_values_for_row(row_values):
+                for field_option in field_options:
+                    if field_option.default_value is not None:
+                        if not row_values.get(f"field_{field_option.field_id}"):
+                            stored_value = field_option.default_value.get("value")
+                            field_type_str = field_option.default_value.get(
+                                "field_type"
+                            )
+                            field_type = field_type_registry.get(field_type_str)
+                            field_object = model.get_field_object_by_id(
+                                field_option.field_id
+                            )
+
+                            if field_type.type != field_object["type"].type:
+                                # skip if the field is already of a different type
+                                continue
+
+                            stored_value = field_type.prepare_default_value(
+                                field_object["field"], stored_value
+                            )
+
+                            row_values[f"field_{field_option.field_id}"] = stored_value
+
+            for row_values in rows_values:
+                set_default_view_values_for_row(row_values)
+
         return self.force_create_rows(
             user,
             table,

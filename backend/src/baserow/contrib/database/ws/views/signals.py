@@ -362,7 +362,9 @@ def view_field_options_updated(sender, view, user, **kwargs):
     payload = {
         "type": "view_field_options_updated",
         "view_id": view.id,
-        "field_options": serializer_class(view).data["field_options"],
+        "field_options": serializer_class(view, context={"view": view}).data[
+            "field_options"
+        ],
     }
 
     broadcast_to(user, view, payload)
