@@ -131,6 +131,7 @@ from .models import (
     OWNERSHIP_TYPE_COLLABORATIVE,
     View,
     ViewDecoration,
+    ViewDefaultValue,
     ViewFilter,
     ViewFilterGroup,
     ViewGroupBy,
@@ -174,7 +175,7 @@ from .utils import AnnotatedAggregation, DistributionAggregation
 from .validators import value_is_empty_for_required_form_field
 
 FieldOptionsDict = Dict[int, Dict[str, Any]]
-
+DefaultValuesDict = dict[int, dict]
 
 ending_number_regex = re.compile(r"(.+) (\d+)$")
 
@@ -1215,6 +1216,114 @@ class ViewHandler(metaclass=baserow_trace_methods(tracer)):
         TrashHandler().trash(user, workspace, view.table.database, view)
 
         view_deleted.send(self, view_id=view_id, view=view, user=user)
+
+    def get_default_values(
+        self,
+        view: View,
+        user: Optional[AbstractUser] = None,
+        fields: Optional[QuerySet[Field]] = None,
+    ):
+        existing_default_values = {
+            dv.field_id: {"value": dv.value, "field_type": dv.field_type}
+            for dv in ViewDefaultValue.objects.filter(view=view)
+        }
+
+        return existing_default_values
+
+    def update_default_values(
+        self,
+        view: View,
+        default_values: DefaultValuesDict,
+        user: Optional[AbstractUser] = None,
+        fields: Optional[QuerySet[Field]] = None,
+    ):
+        """
+        Updates the default values for fields in the view. If a default value
+        doesn't exist for a field, it creates a new one. Otherwise, it updates
+        the existing value.
+
+        :param view: The view for which the default values need to be updated.
+        :param default_values: A dict with the field ids as the key and a dict
+            containing the value that needs to be set.
+        :param user: Optionally the user on whose behalf the request is made.
+        :param fields: Optionally a list of fields can be provided so that they
+            don't have to be fetched again.
+        :raises UnrelatedFieldError: When the provided field id is not related to
+            the provided view's table.
+        :return: A dict with field ids as keys and dicts containing field_type
+            and value as values.
+        """
+
+        if not fields:
+            fields = Field.objects.filter(table=view.table)
+
+        # Build a mapping of field_id to field for quick lookup
+        fields_by_id = {field.id: field for field in fields}
+        allowed_field_ids = set(fields_by_id.keys())
+
+        # Validate that all field_ids in default_values are related to the table
+        valid_field_ids = []
+        for field_id in default_values.keys():
+            if int(field_id) not in allowed_field_ids:
+                raise UnrelatedFieldError(
+                    f"The field id {field_id} is not related to the view."
+                )
+            valid_field_ids.append(int(field_id))
+
+        # Fetch existing ViewDefaultValue objects for this view and the given fields
+        existing_default_values = {
+            dv.field_id: dv
+            for dv in ViewDefaultValue.objects.filter(
+                view=view, field_id__in=valid_field_ids
+            ).select_for_update(of=("self",))
+        }
+
+        default_values_to_create = []
+        default_values_to_update = []
+        result = {}
+
+        for field_id, options in default_values.items():
+            field_id_int = int(field_id)
+            field = fields_by_id[field_id_int]
+            field_type = field_type_registry.get_by_model(field.specific_class)
+
+            print(f"{options=}")
+
+            value = options.get("value")
+
+            print(f"{value=}")
+
+            if field_id_int in existing_default_values:
+                # Update existing default value
+                default_value_obj = existing_default_values[field_id_int]
+                default_value_obj.value = value
+                default_value_obj.field_type = field_type.type
+                default_values_to_update.append(default_value_obj)
+            else:
+                # Create new default value
+                default_value_obj = ViewDefaultValue(
+                    view=view,
+                    field_id=field_id_int,
+                    field_type=field_type.type,
+                    value=value,
+                )
+                default_values_to_create.append(default_value_obj)
+
+            result[field_id_int] = {
+                "field_type": field_type.type,
+                "value": value,
+            }
+
+        if default_values_to_create:
+            print(f"{default_values_to_create=}")
+            ViewDefaultValue.objects.bulk_create(default_values_to_create)
+
+        if default_values_to_update:
+            ViewDefaultValue.objects.bulk_update(
+                default_values_to_update, ["value", "field_type"]
+            )
+
+        return result
 
     def get_field_options_as_user(self, user: AbstractUser, view: View):
         """

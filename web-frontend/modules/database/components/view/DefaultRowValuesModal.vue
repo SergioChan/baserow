@@ -30,7 +30,7 @@
             :sortable="false"
             :can-modify-fields="false"
             :all-fields-in-table="allFieldsInTable"
-            @update="updateFieldOptionsOfField({ field, values: { default_value: {value: $event.value, field_type: field.type} }})"
+            @update="updateDefaultValues({ field, value: $event.value })"
           ></RowEditModalField>
         </li>
       </ul>
@@ -52,6 +52,7 @@
 import modal from '@baserow/modules/core/mixins/modal'
 import RowEditModalField from '@baserow/modules/database/components/row/RowEditModalField'
 import { notifyIf } from '@baserow/modules/core/utils/error'
+import ViewService from '@baserow/modules/database/services/view'
 
 export default {
   name: 'DefaultRowValuesModal',
@@ -85,6 +86,11 @@ export default {
   emits: [
     'hidden',
   ],
+  data() {
+    return {
+      defaultValues: {}
+    }
+  },
   computed: {
     heading() {
       return this.$t('defaultRowValuesModal.title')
@@ -96,37 +102,42 @@ export default {
       })
     },
     row() {
-      const fieldOptions = this.$store.getters['page/view/grid/getAllFieldOptions']
       const remapped = Object.fromEntries(
-        Object.entries(fieldOptions).map(([key, value]) => {
+        Object.entries(this.defaultValues).map(([key, value]) => {
           const field = this.defaultValueFields.find((field) => field.id == key)
           if (field === undefined) {
             return [`field_${key}`, null]
           }
           const fieldType = this.$registry.get('field', field.type)
-          return [`field_${key}`, value?.default_value?.value || fieldType.getEmptyValue(field) ]
+          return [`field_${key}`, value?.value || fieldType.getEmptyValue(field) ]
         })
       )
       return remapped
     }
   },
   methods: {
-    show(...args) {
+    async show(...args) {
       this.getRootModal().show(...args)
+      await this.fetchDefaultValues()
     },
     hidden(...args) {
       this.$emit('hidden')
     },
-    async updateFieldOptionsOfField({ field, values, oldValues }) {
+    async fetchDefaultValues() {
       try {
-        await this.$store.dispatch(
-           `page/view/${this.view.type}/updateFieldOptionsOfField`,
-          {
-            field,
-            values,
-            oldValues,
-          }
-        )
+        const { data } = await ViewService(this.$client).fetchDefaultValues(this.view.id)
+        this.defaultValues = data
+      } catch (error) {
+        notifyIf(error, 'view')
+      }
+    },
+    async updateDefaultValues({ field, value }) {
+      const fieldType = this.$registry.get('field', field.type)
+      const preparedValue = fieldType.prepareDefaultValue(field, value)
+      const values = {[field.id]: { value: preparedValue } }
+
+      try {
+        await ViewService(this.$client).updateDefaultValues(this.view.id, values)
       } catch (error) {
         notifyIf(error, 'view')
       }

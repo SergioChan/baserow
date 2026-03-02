@@ -53,6 +53,7 @@ from django.db.models.functions import Cast, Coalesce, RowNumber
 
 from dateutil import parser
 from dateutil.parser import ParserError
+import isodate
 from loguru import logger
 from rest_framework import serializers
 
@@ -2129,6 +2130,11 @@ class DurationFieldType(FieldType):
 
     def serialize_to_input_value(self, field: Field, value: any) -> any:
         return value.total_seconds()
+
+    def deserialize_json_value(self, json_value: str | None):
+        if json_value is None:
+            return None
+        return isodate.parse_duration(json_value)
 
     def format_duration(
         self, value: Optional[timedelta], duration_format: str

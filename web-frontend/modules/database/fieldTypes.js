@@ -645,6 +645,13 @@ export class FieldType extends Registerable {
   }
 
   /**
+   * Prepares value to be stored as default value for the field.
+   */
+  prepareDefaultValue(field, value) {
+    return value
+  }
+
+  /**
    * A hook that is called when a table is deleted. Some fields depend on other tables
    * than the table that they belong to. So action might be required when that table
    * is deleted.
@@ -1532,6 +1539,10 @@ export class LinkRowFieldType extends FieldType {
       tableId: field.link_row_table_id,
       value,
     }
+  }
+
+  prepareDefaultValue(field, value) {
+    return value.map((item) => item.id)
   }
 
   checkRichValueIsCompatible(value) {
@@ -3632,6 +3643,10 @@ export class SingleSelectFieldType extends SelectOptionBaseFieldType {
     return value ? { value } : null
   }
 
+  prepareDefaultValue(field, value) {
+    return value.id
+  }
+
   prepareValueForUpdate(field, value) {
     if (value === undefined || value === null) {
       return null
@@ -3905,6 +3920,10 @@ export class MultipleSelectFieldType extends SelectOptionBaseFieldType {
       return []
     }
     return value
+  }
+
+  prepareDefaultValue(field, value) {
+    return value.map((item) => item.id)
   }
 
   checkRichValueIsCompatible(value) {

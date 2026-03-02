@@ -118,6 +118,7 @@ class DatabaseConfig(AppConfig):
             SubmitFormActionType,
             UpdateDecorationActionType,
             UpdateViewActionType,
+            UpdateViewDefaultValuesActionType,
             UpdateViewFieldOptionsActionType,
             UpdateViewFilterActionType,
             UpdateViewFilterGroupActionType,
@@ -142,6 +143,7 @@ class DatabaseConfig(AppConfig):
         action_type_registry.register(SubmitFormActionType())
         action_type_registry.register(RotateViewSlugActionType())
         action_type_registry.register(UpdateViewFieldOptionsActionType())
+        action_type_registry.register(UpdateViewDefaultValuesActionType())
         action_type_registry.register(CreateDecorationActionType())
         action_type_registry.register(UpdateDecorationActionType())
         action_type_registry.register(DeleteDecorationActionType())

@@ -1256,6 +1256,18 @@ class FieldType(
 
         return value
 
+    def deserialize_json_value(self, json_value: Any) -> Any:
+        """
+        If the field type value has been serialized to be stored as JSON,
+        this method will deserialize it back into Python value.
+
+        :param json_value: The value that is stored in JSON.
+        :return: The deserialized Python object or value for the stored
+            value.
+        """
+
+        return json_value
+
     def get_human_readable_value(self, value: Any, field_object: "FieldObject") -> str:
         """
         Should convert the value of the provided field to a human readable string for
