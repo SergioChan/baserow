@@ -362,6 +362,10 @@ export class FieldType extends Registerable {
     return null
   }
 
+  convertViewDefaultValue(field, storedValue) {
+    return storedValue
+  }
+
   /**
    * Should return true if the provided value is empty.
    */
@@ -1068,10 +1072,6 @@ class SelectOptionBaseFieldType extends FieldType {
       .filter((id) => validOptionIds.includes(String(id)))
       .join(',')
   }
-
-  canSetDefaultViewRowValue() {
-    return true
-  }
 }
 
 export class TextFieldType extends FieldType {
@@ -1378,6 +1378,13 @@ export class LinkRowFieldType extends FieldType {
 
   getEmptyValue(field) {
     return []
+  }
+
+  convertViewDefaultValue(field, storedValue) {
+    if (!storedValue) {
+      return []
+    }
+    return storedValue.map((id) => {return { id }})
   }
 
   getCanGroupByInView(field) {
@@ -3644,7 +3651,7 @@ export class SingleSelectFieldType extends SelectOptionBaseFieldType {
   }
 
   prepareDefaultValue(field, value) {
-    return value.id
+    return value?.id || null
   }
 
   prepareValueForUpdate(field, value) {
@@ -3821,6 +3828,17 @@ export class SingleSelectFieldType extends SelectOptionBaseFieldType {
       }
     }
     return this.getEmptyValue(field)
+  }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
+
+  convertViewDefaultValue(field, storedValue) {
+    if (!storedValue) {
+      return { id: null }
+    }
+    return { id: storedValue }
   }
 }
 
@@ -4129,6 +4147,20 @@ export class MultipleSelectFieldType extends SelectOptionBaseFieldType {
     const value2Ids = value2.map((v) => v.id)
 
     return _.isEqual(value1Ids, value2Ids)
+  }
+
+  canSetDefaultViewRowValue() {
+    return true
+  }
+
+  convertViewDefaultValue(field, storedValue) {
+    if (!storedValue) {
+      return []
+    }
+    const getSelectOption = ((id) => {
+      return field.select_options.find((option) => option.id === id)
+    })
+    return storedValue.map((value) => { return getSelectOption(value)})
   }
 }
 
@@ -4801,6 +4833,13 @@ export class MultipleCollaboratorsFieldType extends FieldType {
 
   canSetDefaultViewRowValue() {
     return true
+  }
+
+  convertViewDefaultValue(field, storedValue) {
+    if (!storedValue) {
+      return []
+    }
+    return storedValue.map((id) => {return { id, name: 'Placeholder' }})
   }
 }
 

@@ -111,7 +111,7 @@ def test_get_default_values(api_client, data_fixture):
         "6": {"field_type": "boolean", "value": True},
         "7": {"field_type": "number", "value": "999.99"},
         "8": {"field_type": "rating", "value": 3},
-        "9": {"field_type": "duration", "value": None},
+        "9": {"field_type": "duration", "value": 3600},
     }
 
 

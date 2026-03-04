@@ -1,6 +1,6 @@
 import json
 from collections import defaultdict
-from typing import Any, Dict, List, Optional, Type, Union
+from typing import Any, Dict, Iterable, List, Optional, Type, Union
 
 from django.utils.functional import lazy
 
@@ -22,6 +22,7 @@ from baserow.contrib.database.views.models import (
     OWNERSHIP_TYPE_COLLABORATIVE,
     View,
     ViewDecoration,
+    ViewDefaultValue,
     ViewFilter,
     ViewFilterGroup,
     ViewGroupBy,
@@ -148,15 +149,16 @@ class DefaultValuesSerializer(serializers.Serializer):
     def _get_field_type_serializer(self, field_type, field_instance):
         return field_type.get_serializer_field(instance=field_instance, required=False)
 
-    def to_representation(self, data: dict) -> dict:
+    def to_representation(self, data: Iterable[ViewDefaultValue]) -> dict:
         result = {}
-        for field_id, value in data.items():
-            field = self._get_field(int(field_id))
+
+        for default_value in data:
+            field = default_value.field.specific
             field_type = field.get_type()
             serializer_field = self._get_field_type_serializer(field_type, field)
-            raw_value = value.get("value")
+            raw_value = field_type.deserialize_json_value(default_value.value)
             serialized_value = serializer_field.to_representation(raw_value)
-            result[field_id] = {
+            result[field.id] = {
                 "field_type": field_type.type,
                 "value": serialized_value,
             }

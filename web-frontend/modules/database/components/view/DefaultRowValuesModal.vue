@@ -11,7 +11,7 @@
           {{ heading }}
         </h2>
       </div>
-      <ul class="row-modal__field-list margin-bottom-0">
+      <ul v-if="fetched" class="row-modal__field-list margin-bottom-0">
         <li
           v-for="field in defaultValueFields"
           :key="'row-edit-field-' + field.id"
@@ -88,7 +88,8 @@ export default {
   ],
   data() {
     return {
-      defaultValues: {}
+      fetched: false,
+      defaultValues: {},
     }
   },
   computed: {
@@ -103,13 +104,16 @@ export default {
     },
     row() {
       const remapped = Object.fromEntries(
-        Object.entries(this.defaultValues).map(([key, value]) => {
-          const field = this.defaultValueFields.find((field) => field.id == key)
-          if (field === undefined) {
-            return [`field_${key}`, null]
-          }
+        this.defaultValueFields.map((field) => {
           const fieldType = this.$registry.get('field', field.type)
-          return [`field_${key}`, value?.value || fieldType.getEmptyValue(field) ]
+          const defaultValue = this.defaultValues[field.id]
+
+          if (defaultValue !== undefined) {
+            const convertedValue = fieldType.convertViewDefaultValue(field, defaultValue?.value)
+            return [`field_${field.id}`, convertedValue || fieldType.getEmptyValue(field)]
+          }
+
+          return [`field_${field.id}`, fieldType.getEmptyValue(field)]
         })
       )
       return remapped
@@ -127,6 +131,7 @@ export default {
       try {
         const { data } = await ViewService(this.$client).fetchDefaultValues(this.view.id)
         this.defaultValues = data
+        this.fetched = true
       } catch (error) {
         notifyIf(error, 'view')
       }
@@ -137,7 +142,8 @@ export default {
       const values = {[field.id]: { value: preparedValue } }
 
       try {
-        await ViewService(this.$client).updateDefaultValues(this.view.id, values)
+        const { data } = await ViewService(this.$client).updateDefaultValues(this.view.id, values)
+        this.defaultValues = { ...this.defaultValues, ...data }
       } catch (error) {
         notifyIf(error, 'view')
       }

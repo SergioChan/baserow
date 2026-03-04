@@ -2782,8 +2782,8 @@ class LinkRowFieldType(
         else:
             return list_to_comma_separated_string(result)
 
-    def prepare_default_value(self, field, value) -> any:
-        return [v["id"] for v in value]
+    # def prepare_default_value(self, field, value) -> any:
+    #     return [v["id"] for v in value]
 
     def get_internal_value_from_db(
         self, row: "GeneratedTableModel", field_name: str
@@ -4464,8 +4464,8 @@ class SingleSelectFieldType(CollationSortMixin, SelectOptionBaseFieldType):
     def serialize_to_input_value(self, field: Field, value: any) -> any:
         return value.id
 
-    def prepare_default_value(self, field, value) -> any:
-        return value["id"]
+    # def prepare_default_value(self, field, value) -> any:
+    #     return value["id"]
 
     def serialize_metadata_for_row_history(
         self,
@@ -5029,8 +5029,8 @@ class MultipleSelectFieldType(
 
         return final_values_by_row
 
-    def prepare_default_value(self, field, value) -> any:
-        return [v["id"] for v in value]
+    # def prepare_default_value(self, field, value) -> any:
+    #     return [v["id"] for v in value]
 
     def get_serializer_help_text(self, instance):
         return (

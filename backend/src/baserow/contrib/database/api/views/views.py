@@ -1865,10 +1865,7 @@ class ViewDefaultValuesView(APIView):
         """Returns the default values of the view."""
 
         view = ViewHandler().get_view(view_id).specific
-
         existing_default_values = ViewHandler().get_default_values(view, request.user)
-
-        print(f"{existing_default_values=}")
 
         return Response(
             DefaultValuesSerializer(
@@ -1925,6 +1922,8 @@ class ViewDefaultValuesView(APIView):
         updated_default_values = action_type_registry.get_by_type(
             UpdateViewDefaultValuesActionType
         ).do(request.user, view, default_values=default_values_in.validated_data)
+
+        print(f"{updated_default_values=}")
 
         serializer = DefaultValuesSerializer(
             updated_default_values, context={"view": view}

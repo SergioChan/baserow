@@ -1221,47 +1221,42 @@ class ViewHandler(metaclass=baserow_trace_methods(tracer)):
         self,
         view: View,
         user: Optional[AbstractUser] = None,
-        fields: Optional[QuerySet[Field]] = None,
-    ):
-        existing_default_values = {
-            dv.field_id: {"value": dv.value, "field_type": dv.field_type}
-            for dv in ViewDefaultValue.objects.filter(view=view)
-        }
+    ) -> QuerySet[ViewDefaultValue]:
+        """
+        Returns stored view default values for the provided view.
 
-        return existing_default_values
+        :param view: The view that we want to fetch default values for.
+        :param user: Optionally the user on whose behalf the request is made.
+        :return: The stored view default values.
+        """
+
+        return ViewDefaultValue.objects.filter(view=view)
 
     def update_default_values(
         self,
         view: View,
         default_values: DefaultValuesDict,
         user: Optional[AbstractUser] = None,
-        fields: Optional[QuerySet[Field]] = None,
-    ):
+    ) -> QuerySet[ViewDefaultValue]:
         """
-        Updates the default values for fields in the view. If a default value
+        Updates the default values for fields for the view. If a default value
         doesn't exist for a field, it creates a new one. Otherwise, it updates
         the existing value.
 
         :param view: The view for which the default values need to be updated.
-        :param default_values: A dict with the field ids as the key and a dict
-            containing the value that needs to be set.
+        :param default_values: A dict with the field ids as the key and
+            the value that needs to be set.
         :param user: Optionally the user on whose behalf the request is made.
-        :param fields: Optionally a list of fields can be provided so that they
-            don't have to be fetched again.
         :raises UnrelatedFieldError: When the provided field id is not related to
             the provided view's table.
-        :return: A dict with field ids as keys and dicts containing field_type
-            and value as values.
+        :return: The updated view default values.
         """
 
-        if not fields:
-            fields = Field.objects.filter(table=view.table)
+        fields = Field.objects.filter(table=view.table)
 
-        # Build a mapping of field_id to field for quick lookup
         fields_by_id = {field.id: field for field in fields}
         allowed_field_ids = set(fields_by_id.keys())
 
-        # Validate that all field_ids in default_values are related to the table
         valid_field_ids = []
         for field_id in default_values.keys():
             if int(field_id) not in allowed_field_ids:
@@ -1270,7 +1265,7 @@ class ViewHandler(metaclass=baserow_trace_methods(tracer)):
                 )
             valid_field_ids.append(int(field_id))
 
-        # Fetch existing ViewDefaultValue objects for this view and the given fields
+        # TODO: dict not necessary
         existing_default_values = {
             dv.field_id: dv
             for dv in ViewDefaultValue.objects.filter(
@@ -1281,17 +1276,14 @@ class ViewHandler(metaclass=baserow_trace_methods(tracer)):
         default_values_to_create = []
         default_values_to_update = []
         result = {}
+        field_ids = []
 
         for field_id, options in default_values.items():
             field_id_int = int(field_id)
+            field_ids.append(field_id_int)
             field = fields_by_id[field_id_int]
             field_type = field_type_registry.get_by_model(field.specific_class)
-
-            print(f"{options=}")
-
             value = options.get("value")
-
-            print(f"{value=}")
 
             if field_id_int in existing_default_values:
                 # Update existing default value
@@ -1315,7 +1307,6 @@ class ViewHandler(metaclass=baserow_trace_methods(tracer)):
             }
 
         if default_values_to_create:
-            print(f"{default_values_to_create=}")
             ViewDefaultValue.objects.bulk_create(default_values_to_create)
 
         if default_values_to_update:
@@ -1323,7 +1314,10 @@ class ViewHandler(metaclass=baserow_trace_methods(tracer)):
                 default_values_to_update, ["value", "field_type"]
             )
 
-        return result
+        updated_default_values = ViewDefaultValue.objects.filter(
+            view_id=view.id, field__id__in=field_ids
+        )
+        return updated_default_values
 
     def get_field_options_as_user(self, user: AbstractUser, view: View):
         """
