@@ -367,7 +367,7 @@ exports[`Public View Page Tests > Can see a publicly shared grid view 1`] = `
                 >
                   <div
                     class="grid-view__placeholder"
-                    style="width: 72px;"
+                    style="height: 10000000px; width: 72px;"
                   >
                     <div
                       class="grid-view__placeholder-groups"
@@ -609,7 +609,7 @@ exports[`Public View Page Tests > Can see a publicly shared grid view 1`] = `
                 >
                   <div
                     class="grid-view__placeholder"
-                    style="width: 800px;"
+                    style="height: 10000000px; width: 800px;"
                   >
                     <!--v-if-->
                     
